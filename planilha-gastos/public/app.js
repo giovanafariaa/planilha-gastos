@@ -300,9 +300,9 @@
 
     const mE = 44, mD = 6, mT = 10, mB = 22;
     const w = larg - mE - mD, h = alt - mT - mB;
-    let maxV = Math.max(1, ...ent, ...sai, ...saldoVisivel);
+    let maxV = Math.max(100, ...ent, ...sai, ...saldoVisivel); // mínimo de R$ 100 para a escala não repetir números
     let minV = Math.min(0, ...saldoVisivel);
-    const passoGrade = escalaBonita((maxV - minV) / 4);
+    const passoGrade = Math.max(1, escalaBonita((maxV - minV) / 4));
     maxV = Math.ceil(maxV / passoGrade) * passoGrade;
     minV = Math.floor(minV / passoGrade) * passoGrade;
     const y = (v) => mT + h - ((v - minV) / (maxV - minV)) * h;
@@ -826,12 +826,17 @@
     $('btnInstalar').classList.remove('oculto');
   });
   $('btnInstalar').addEventListener('click', async () => {
-    if (!eventoInstalar) return;
+    if (!eventoInstalar) { $('sheetIOS').showModal(); return; }
     eventoInstalar.prompt();
     await eventoInstalar.userChoice;
     eventoInstalar = null;
     $('btnInstalar').classList.add('oculto');
   });
+  // iPhone/iPad: não existe botão automático de instalar, então mostramos um guia
+  const ehIOS = /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  const jaInstalado = navigator.standalone === true || matchMedia('(display-mode: standalone)').matches;
+  if (ehIOS && !jaInstalado) $('btnInstalar').classList.remove('oculto');
+
   if ('serviceWorker' in navigator && location.protocol !== 'file:') {
     navigator.serviceWorker.register('sw.js').catch(() => {});
   }

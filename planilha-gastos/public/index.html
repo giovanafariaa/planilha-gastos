@@ -21,7 +21,7 @@
     <div class="topo-linha">
       <div class="marca"><img src="icons/icon-192.png" alt="" /> Meus Gastos</div>
       <div class="topo-acoes">
-        <button id="btnInstalar" class="icone-btn oculto" title="Instalar como app">📲</button>
+        <button id="btnInstalar" class="btn-instalar oculto" title="Instalar como app">📲 Instalar</button>
         <button id="btnTema" class="icone-btn" title="Alternar tema">🌓</button>
         <button id="btnConta" class="icone-btn conta-btn" title="Minha conta">👤<i id="pontoSync"></i></button>
       </div>
@@ -231,6 +231,22 @@
         <div class="sheet-acoes"><button type="submit" class="btn-principal">Salvar nova senha</button></div>
       </form>
     </div>
+  </dialog>
+
+  <!-- Guia de instalação no iPhone -->
+  <dialog id="sheetIOS" class="sheet">
+    <div class="sheet-topo">
+      <h2>Instalar no iPhone</h2>
+      <button type="button" class="icone-btn fechar" data-fechar>✕</button>
+    </div>
+    <ol class="passos">
+      <li><span>1</span><div>Abra este site no <b>Safari</b> (se abriu pelo WhatsApp/Instagram, escolha “Abrir no Safari”).</div></li>
+      <li><span>2</span><div>Toque no botão <b>•••</b> ao lado do endereço, na barra de baixo.</div></li>
+      <li><span>3</span><div>Toque em <b>Compartilhar</b> <span class="ico-share">⬆︎</span></div></li>
+      <li><span>4</span><div>Role a lista e toque em <b>Adicionar à Tela de Início</b> → <b>Adicionar</b>.</div></li>
+    </ol>
+    <p class="dica">Não achou o botão? Em <b>Ajustes → Apps → Safari → Abas</b>, troque “Compacto” por “Inferior”: o botão Compartilhar aparece direto na barra.</p>
+    <div class="sheet-acoes"><button type="button" class="btn-principal" data-fechar>Entendi</button></div>
   </dialog>
 
   <div id="toast" class="toast" role="status"></div>

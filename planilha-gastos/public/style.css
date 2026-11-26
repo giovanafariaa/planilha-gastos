@@ -348,3 +348,17 @@ input, select, textarea { font-size: 16px; }
 }
 #contaDeslogado .dica { margin-top: 0; }
 #formConta, #formSenha { display: grid; gap: 12px; }
+
+/* ---------- Instalar (botão do topo + tutorial do iPhone) ---------- */
+.btn-instalar {
+  height: 38px; padding: 0 12px; border-radius: 12px; background: #fff; color: var(--primaria);
+  font-weight: 700; font-size: .88rem; white-space: nowrap;
+}
+.passos { list-style: none; margin: 0 0 14px; padding: 0; display: grid; gap: 12px; }
+.passos li { display: flex; gap: 12px; align-items: flex-start; }
+.passos li > span {
+  flex-shrink: 0; width: 28px; height: 28px; border-radius: 50%; background: var(--primaria);
+  color: #fff; display: grid; place-items: center; font-weight: 700; font-size: .9rem;
+}
+.passos li > div { padding-top: 3px; }
+.ico-share { display: inline-grid; place-items: center; width: 22px; height: 22px; border-radius: 6px; background: var(--painel-2); }
