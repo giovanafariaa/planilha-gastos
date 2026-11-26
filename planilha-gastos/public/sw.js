@@ -1,5 +1,5 @@
 // Service worker: permite usar o app offline
-const CACHE = 'meus-gastos-v6';
+const CACHE = 'meus-gastos-v7';
 const ARQUIVOS = ['./', './index.html', './style.css', './icones.js', './app.js', './manifest.json', './icons/icon-192.png', './icons/icon-512.png'];
 
 self.addEventListener('install', (e) => {
