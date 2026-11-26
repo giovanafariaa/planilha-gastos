@@ -53,6 +53,13 @@
         </div>
       </section>
 
+      <!-- Avisos -->
+      <section id="alertas" class="painel alertas oculto">
+        <div class="painel-topo"><h2 id="alertasTitulo">Avisos</h2></div>
+        <ul id="listaAlertas" class="lista-alertas"></ul>
+        <button type="button" id="btnMaisAvisos" class="btn-link oculto">Ver mais</button>
+      </section>
+
       <div class="acoes-rapidas">
         <button class="btn-rapido in" data-novo="in"><span data-ic="arrow-down"></span> Receber</button>
         <button class="btn-rapido out" data-novo="out"><span data-ic="arrow-up"></span> Gastar</button>
@@ -178,7 +185,7 @@
   <!-- Categorias -->
   <dialog id="sheetCats" class="sheet">
     <div class="sheet-topo">
-      <h2>Categorias</h2>
+      <div><h2>Categorias</h2><p class="dica sem-margem">Defina um limite mensal para ser avisado quando estiver perto de estourar.</p></div>
       <button type="button" class="icone-btn fechar" data-fechar aria-label="Fechar"><span data-ic="x"></span></button>
     </div>
     <ul id="listaCats" class="lista-cats"></ul>

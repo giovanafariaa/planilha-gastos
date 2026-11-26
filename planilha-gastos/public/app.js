@@ -121,12 +121,142 @@
   }
 
   // ---------- Render ----------
+  // ---------- Avisos inteligentes ----------
+  // Critérios: saldo negativo, saldo abaixo de 15%, projeção pelo ritmo diário, limite por categoria (80% e 100%),
+  // categoria acima da média dos 3 meses anteriores, concentração em uma categoria e avisos positivos.
+  const ORDEM_NIVEL = { perigo: 0, atencao: 1, info: 2, bom: 3 };
+  function gastoPorCategoria(m) {
+    const r = {};
+    doMes(m).filter((l) => l.tipo === 'out').forEach((l) => { r[l.categoria] = (r[l.categoria] || 0) + l.valor; });
+    return r;
+  }
+  function gerarAlertas(m = mes) {
+    const avisos = [];
+    const t = totais(m);
+    const disponivel = t.inicial + t.entradas;
+    const hoje = new Date();
+    const mesHoje = mesDe(hoje);
+    const [a, mm] = m.split('-').map(Number);
+    const diasMes = new Date(a, mm, 0).getDate();
+    const ehAtual = m === mesHoje;
+    const passado = m < mesHoje;
+    const diaHoje = hoje.getDate();
+    const faltam = diasMes - diaHoje;
+    const porCat = gastoPorCategoria(m);
+    const jaAvisadas = new Set();
+
+    if (!t.saidas && !t.entradas) return avisos;
+
+    // 1. saldo negativo / dinheiro acabando
+    let alertaSaldo = false;
+    if (t.saldo < 0 && t.saidas > 0) {
+      alertaSaldo = true;
+      avisos.push({ nivel: 'perigo', icone: 'alert-circle', titulo: 'Saldo negativo',
+        texto: `Você gastou ${fmt(-t.saldo)} a mais do que tinha neste mês.` });
+    } else if (disponivel > 0 && t.saidas > 0 && t.saldo / disponivel < 0.15) {
+      alertaSaldo = true;
+      avisos.push({ nivel: 'perigo', icone: 'alert-triangle', titulo: 'Dinheiro acabando',
+        texto: `Restam ${fmt(t.saldo)}, só ${Math.round((t.saldo / disponivel) * 100)}% do que você tinha` +
+          (ehAtual && faltam > 0 ? `, e ainda faltam ${faltam} dia${faltam > 1 ? 's' : ''} para o mês acabar.` : '.') });
+    }
+
+    // 2. projeção pelo ritmo de gastos (só no mês atual, a partir do 5º dia)
+    if (ehAtual && !alertaSaldo && diaHoje >= 5 && t.saidas > 0 && t.saldo > 0 && faltam > 0) {
+      const gastoAteHoje = doMes(m).filter((l) => l.tipo === 'out' && +l.dataHora.slice(8, 10) <= diaHoje).reduce((s, l) => s + l.valor, 0);
+      const mediaDia = gastoAteHoje / diaHoje;
+      if (mediaDia > 0) {
+        const diaFim = diaHoje + Math.floor(t.saldo / mediaDia);
+        if (diaFim < diasMes) {
+          avisos.push({ nivel: 'atencao', icone: 'hourglass', titulo: `No ritmo atual, o dinheiro acaba por volta do dia ${diaFim}`,
+            texto: `Você está gastando em média ${fmt(mediaDia)} por dia. Para chegar ao fim do mês, o ideal é gastar até ${fmt(t.saldo / faltam)} por dia.` });
+        }
+      }
+    }
+
+    // 3. limites por categoria
+    dados.categorias.filter((c) => c.limite > 0).forEach((c) => {
+      const g = porCat[c.nome] || 0;
+      if (g >= c.limite) {
+        jaAvisadas.add(c.nome);
+        avisos.push({ nivel: 'perigo', icone: 'target', cat: c.nome, titulo: `Limite de ${c.nome} estourado`,
+          texto: `Gastou ${fmt(g)} de um limite de ${fmt(c.limite)}, ou seja, ${fmt(g - c.limite)} acima.` });
+      } else if (g >= c.limite * 0.8) {
+        jaAvisadas.add(c.nome);
+        avisos.push({ nivel: 'atencao', icone: 'target', cat: c.nome, titulo: `${c.nome} perto do limite`,
+          texto: `Já usou ${Math.round((g / c.limite) * 100)}% do limite (${fmt(g)} de ${fmt(c.limite)}). Restam ${fmt(c.limite - g)}.` });
+      }
+    });
+
+    // 4. categoria acima da média dos 3 meses anteriores (precisa de pelo menos 2 meses de histórico)
+    const anteriores = [1, 2, 3].map((k) => mesmoMesDelta(m, -k)).filter((x) => doMes(x).some((l) => l.tipo === 'out'));
+    let mediaTotalAnt = 0;
+    if (anteriores.length >= 2) {
+      const hist = anteriores.map(gastoPorCategoria);
+      mediaTotalAnt = anteriores.reduce((s, x) => s + totais(x).saidas, 0) / anteriores.length;
+      Object.entries(porCat).sort((x, y) => y[1] - x[1]).forEach(([nome, g]) => {
+        if (jaAvisadas.has(nome)) return;
+        const media = hist.reduce((s, h) => s + (h[nome] || 0), 0) / anteriores.length;
+        if (media > 0 && g > media * 1.3 && g - media >= 50) {
+          jaAvisadas.add(nome);
+          avisos.push({ nivel: 'atencao', icone: 'trending-up', cat: nome, titulo: `Gasto alto com ${nome}`,
+            texto: `${fmt(g)} neste mês, ${Math.round((g / media - 1) * 100)}% acima da sua média de ${fmt(media)} nos últimos meses.` });
+        } else if (media === 0 && g >= 200) {
+          jaAvisadas.add(nome);
+          avisos.push({ nivel: 'info', icone: 'alert-circle', cat: nome, titulo: `Gasto novo com ${nome}`,
+            texto: `Você não costumava gastar com ${nome}, e neste mês já foram ${fmt(g)}.` });
+        }
+      });
+    }
+
+    // 5. concentração em uma categoria
+    const ranking = Object.entries(porCat).sort((x, y) => y[1] - x[1]);
+    if (t.saidas >= 300 && ranking.length > 1) {
+      const [nome, g] = ranking[0];
+      const parte = g / t.saidas;
+      if (parte >= 0.45 && !jaAvisadas.has(nome)) {
+        avisos.push({ nivel: 'info', icone: 'pie', cat: nome, titulo: `${nome} concentra ${Math.round(parte * 100)}% dos gastos`,
+          texto: `De cada R$ 10 que você gastou neste mês, cerca de R$ ${Math.round(parte * 10)} foram com ${nome}.` });
+      }
+    }
+
+    // 6. avisos positivos
+    const temProblema = avisos.some((x) => x.nivel === 'perigo' || x.nivel === 'atencao');
+    if (passado && mediaTotalAnt > 0 && t.saidas < mediaTotalAnt * 0.9) {
+      avisos.push({ nivel: 'bom', icone: 'check-circle', titulo: 'Mês econômico',
+        texto: `Você gastou ${Math.round((1 - t.saidas / mediaTotalAnt) * 100)}% menos que a média dos meses anteriores.` });
+    } else if (!temProblema && t.saidas > 0 && (ehAtual || passado)) {
+      avisos.push({ nivel: 'bom', icone: 'check-circle', titulo: 'Tudo sob controle',
+        texto: passado ? 'Este mês fechou sem nenhum alerta.' : 'Seus gastos estão dentro do esperado para este mês.' });
+    }
+    return avisos.sort((x, y) => ORDEM_NIVEL[x.nivel] - ORDEM_NIVEL[y.nivel]);
+  }
+
+  let verTodosAvisos = false;
+  function renderAlertas() {
+    const avisos = gerarAlertas();
+    const box = $('alertas');
+    box.classList.toggle('oculto', !avisos.length);
+    if (!avisos.length) return;
+    const qtdProblemas = avisos.filter((x) => x.nivel === 'perigo' || x.nivel === 'atencao').length;
+    const visiveis = verTodosAvisos ? avisos : avisos.slice(0, 3);
+    $('alertasTitulo').textContent = qtdProblemas ? `Avisos (${qtdProblemas})` : 'Avisos';
+    $('listaAlertas').innerHTML = visiveis.map((x) => `
+      <li class="aviso ${x.nivel}">
+        <span class="aviso-ic">${ic(x.icone)}</span>
+        <div><b>${escapar(x.titulo)}</b><span>${escapar(x.texto)}</span></div>
+      </li>`).join('');
+    const extra = avisos.length - 3;
+    $('btnMaisAvisos').classList.toggle('oculto', extra <= 0);
+    $('btnMaisAvisos').textContent = verTodosAvisos ? 'Mostrar menos' : `Ver mais ${extra} aviso${extra > 1 ? 's' : ''}`;
+  }
+
   function renderTudo() {
     $('mesTexto').textContent = rotuloMes(mes);
     renderResumo();
     renderFiltroCats();
     renderLista();
     renderGraficos();
+    renderAlertas();
   }
 
   function renderResumo() {
@@ -277,8 +407,8 @@
       return `<li>
         <span class="ico" style="background:${tingir(c.cor, .14)};color:${c.cor}">${ic(c.icone)}</span>
         <span class="nome">${escapar(nome)}</span>
-        <span class="val">${fmt(v)}<small>${((v / total) * 100).toFixed(0)}%</small></span>
-        <span class="barra"><div style="width:${(v / max) * 100}%;background:${c.cor}"></div></span>
+        <span class="val">${fmt(v)}<small>${c.limite > 0 ? 'de ' + fmt(c.limite) : ((v / total) * 100).toFixed(0) + '%'}</small></span>
+        <span class="barra ${c.limite > 0 && v >= c.limite ? 'estourada' : ''}"><div style="width:${Math.min(100, c.limite > 0 ? (v / c.limite) * 100 : (v / max) * 100)}%;background:${c.limite > 0 && v >= c.limite ? 'var(--saida)' : c.cor}"></div></span>
       </li>`;
     }).join('');
   }
@@ -453,6 +583,8 @@
     if (!(valor > 0)) { toast('Informe um valor maior que zero'); $('valor').focus(); return; }
     if (!$('dataHora').value) { toast('Informe a data e a hora'); return; }
     const reg = { tipo: tipoForm, valor, categoria: catForm, descricao: $('descricao').value.trim(), dataHora: $('dataHora').value };
+    const chaveAviso = (x) => x.titulo.replace(/\d+/g, '#');
+    const avisosAntes = new Set(gerarAlertas(reg.dataHora.slice(0, 7)).filter((x) => x.nivel === 'perigo' || x.nivel === 'atencao').map(chaveAviso));
     if (editandoId) Object.assign(dados.lancamentos.find((l) => l.id === editandoId), reg);
     else dados.lancamentos.push({ id: novoId(), ...reg });
     salvar();
@@ -460,7 +592,9 @@
     const mesLanc = reg.dataHora.slice(0, 7);
     if (mesLanc !== mes) mes = mesLanc;
     renderTudo();
-    toast(editandoId ? 'Lançamento atualizado' : reg.tipo === 'in' ? `Entrada de ${fmt(valor)} registrada` : `Gasto de ${fmt(valor)} registrado`);
+    const novo = gerarAlertas(mesLanc).find((x) => (x.nivel === 'perigo' || x.nivel === 'atencao') && !avisosAntes.has(chaveAviso(x)));
+    if (novo) toast(`Atenção: ${novo.titulo}`, { texto: 'Ver', fn: () => $('alertas').scrollIntoView({ behavior: 'smooth', block: 'center' }) });
+    else toast(editandoId ? 'Lançamento atualizado' : reg.tipo === 'in' ? `Entrada de ${fmt(valor)} registrada` : `Gasto de ${fmt(valor)} registrado`);
   });
 
   $('btnExcluir').addEventListener('click', () => {
@@ -676,6 +810,8 @@
     toqueX = null;
   });
 
+  $('btnMaisAvisos').addEventListener('click', () => { verTodosAvisos = !verTodosAvisos; renderAlertas(); });
+
   // ---------- Filtros / abas ----------
   $('filtroTipo').addEventListener('click', (e) => {
     const b = e.target.closest('[data-tipo]');
@@ -693,7 +829,10 @@
     $('listaCats').innerHTML = dados.categorias.map((c, i) => `
       <li>
         <button type="button" class="icone-cat-btn" data-escolher="${i}" style="color:${c.cor};background:${tingir(c.cor, .14)}" aria-label="Trocar ícone">${ic(c.icone)}</button>
-        <span>${escapar(c.nome)}</span>
+        <div class="cat-info">
+          <span>${escapar(c.nome)}</span>
+          <label class="limite-cat"><span>Limite/mês R$</span><input type="text" inputmode="decimal" data-limite="${i}" value="${c.limite > 0 ? paraTexto(c.limite) : ''}" placeholder="sem limite" /></label>
+        </div>
         <input type="color" value="${c.cor}" data-cor="${i}" aria-label="Cor" />
         <button class="remover" data-remover="${i}" title="Remover" aria-label="Remover">${ic('trash')}</button>
       </li>`).join('');
@@ -740,6 +879,16 @@
     $('nomeCat').value = '';
     renderListaCats(); renderTudo();
     toast(`Categoria "${nome}" criada`);
+  });
+  $('listaCats').addEventListener('change', (e) => {
+    const t = e.target;
+    if (t.dataset.limite === undefined) return;
+    const c = dados.categorias[+t.dataset.limite];
+    const v = paraNumero(t.value);
+    if (isNaN(v) || v < 0) { toast('Limite inválido'); t.value = c.limite > 0 ? paraTexto(c.limite) : ''; return; }
+    if (v > 0) { c.limite = v; t.value = paraTexto(v); toast(`Limite de ${c.nome}: ${fmt(v)} por mês`); }
+    else { delete c.limite; t.value = ''; }
+    salvar(); renderTudo();
   });
   $('listaCats').addEventListener('input', (e) => {
     const t = e.target;
