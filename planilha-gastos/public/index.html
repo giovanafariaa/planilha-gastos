@@ -21,16 +21,15 @@
     <div class="topo-linha">
       <div class="marca"><img src="icons/icon-192.png" alt="" /> Meus Gastos</div>
       <div class="topo-acoes">
-        <button id="btnInstalar" class="btn-instalar oculto" title="Instalar como app">📲 Instalar</button>
-        <button id="btnTema" class="icone-btn" title="Alternar tema">🌓</button>
-        <button id="btnConta" class="icone-btn conta-btn" title="Minha conta">👤<i id="pontoSync"></i></button>
+        <button id="btnInstalar" class="btn-instalar oculto" title="Instalar como app"><span data-ic="install"></span>Instalar</button>
+        <button id="btnTema" class="icone-btn" title="Alternar tema"><span id="iconeTema" data-ic="moon"></span></button>
+        <button id="btnConta" class="icone-btn conta-btn" title="Minha conta"><span data-ic="user"></span><i id="pontoSync"></i></button>
       </div>
     </div>
     <div class="mes-nav">
-      <button id="mesAnterior" class="icone-btn" aria-label="Mês anterior">‹</button>
-      <button id="mesRotulo" class="mes-rotulo"><span id="mesTexto">—</span> <small>▾</small></button>
-      <input type="month" id="mesAtual" class="mes-input" tabindex="-1" aria-hidden="true" />
-      <button id="mesSeguinte" class="icone-btn" aria-label="Próximo mês">›</button>
+      <button id="mesAnterior" class="icone-btn" aria-label="Mês anterior"><span data-ic="chevron-left"></span></button>
+      <button id="mesRotulo" class="mes-rotulo"><span data-ic="calendar"></span><span id="mesTexto">—</span><span data-ic="chevron-down" class="seta"></span></button>
+      <button id="mesSeguinte" class="icone-btn" aria-label="Próximo mês"><span data-ic="chevron-right"></span></button>
     </div>
   </header>
 
@@ -46,7 +45,7 @@
         </div>
         <div class="hero-stats">
           <button id="btnSaldoInicial" class="stat stat-editavel">
-            <span>Início do mês ✏️</span>
+            <span>Início do mês <i data-ic="pencil" class="mini-ic"></i></span>
             <b id="saldoInicial">R$ 0,00</b>
           </button>
           <div class="stat"><span>Entradas</span><b id="totalEntradas" class="c-in">R$ 0,00</b></div>
@@ -55,8 +54,8 @@
       </section>
 
       <div class="acoes-rapidas">
-        <button class="btn-rapido in" data-novo="in"><span>＋</span> Receber</button>
-        <button class="btn-rapido out" data-novo="out"><span>－</span> Gastar</button>
+        <button class="btn-rapido in" data-novo="in"><span data-ic="arrow-down"></span> Receber</button>
+        <button class="btn-rapido out" data-novo="out"><span data-ic="arrow-up"></span> Gastar</button>
       </div>
 
       <!-- Gráficos -->
@@ -83,6 +82,7 @@
           </div>
         </div>
         <div class="insights" id="insights"></div>
+        <button type="button" id="btnAno" class="btn-ano"><span data-ic="chart"></span><span>Ver resumo do ano</span><span data-ic="chevron-right"></span></button>
       </section>
     </div>
 
@@ -94,7 +94,7 @@
           <span id="contagem" class="contagem"></span>
         </div>
         <div class="busca">
-          <span>🔎</span>
+          <span data-ic="search"></span>
           <input type="search" id="busca" placeholder="Buscar descrição ou categoria" />
         </div>
         <div class="chips" id="filtroTipo">
@@ -105,7 +105,7 @@
         <div class="chips rolagem" id="filtroCategoria"></div>
         <div id="lista" class="lista"></div>
         <div id="vazio" class="vazio">
-          <div class="vazio-icone">🧾</div>
+          <div class="vazio-icone" data-ic="inbox"></div>
           <p>Nenhum lançamento por aqui.</p>
           <button class="btn-link" data-novo="out">Adicionar o primeiro</button>
         </div>
@@ -117,22 +117,22 @@
         <summary>Backup e exportação</summary>
         <p class="dica">Os dados ficam salvos neste aparelho. Faça backup para não perder ou para levar a outro aparelho.</p>
         <div class="botoes">
-          <button id="btnCsv" class="btn-sec">⬇️ Exportar mês (Excel)</button>
-          <button id="btnBackup" class="btn-sec">💾 Fazer backup</button>
-          <label class="btn-sec">📂 Restaurar backup<input type="file" id="inputRestaurar" accept=".json" hidden /></label>
+          <button id="btnCsv" class="btn-sec"><span data-ic="download"></span>Exportar mês (Excel)</button>
+          <button id="btnBackup" class="btn-sec"><span data-ic="save"></span>Fazer backup</button>
+          <label class="btn-sec"><span data-ic="upload"></span>Restaurar backup<input type="file" id="inputRestaurar" accept=".json" hidden /></label>
         </div>
       </details>
     </div>
   </main>
 
-  <button id="fab" class="fab" data-novo="out" aria-label="Novo lançamento">＋</button>
+  <button id="fab" class="fab" data-novo="out" aria-label="Novo lançamento"><span data-ic="plus"></span></button>
 
   <!-- Lançamento -->
   <dialog id="sheetLanc" class="sheet">
     <form id="formLanc" method="dialog" autocomplete="off">
       <div class="sheet-topo">
         <h2 id="tituloForm">Novo lançamento</h2>
-        <button type="button" class="icone-btn fechar" data-fechar>✕</button>
+        <button type="button" class="icone-btn fechar" data-fechar aria-label="Fechar"><span data-ic="x"></span></button>
       </div>
       <div class="segmento grande tipo">
         <button type="button" data-tipo-form="out" class="ativo">Saída</button>
@@ -164,7 +164,7 @@
     <form id="formInicial" method="dialog">
       <div class="sheet-topo">
         <h2>Quanto você tinha no início do mês?</h2>
-        <button type="button" class="icone-btn fechar" data-fechar>✕</button>
+        <button type="button" class="icone-btn fechar" data-fechar aria-label="Fechar"><span data-ic="x"></span></button>
       </div>
       <label class="valor-grande">
         <span>R$</span>
@@ -179,14 +179,18 @@
   <dialog id="sheetCats" class="sheet">
     <div class="sheet-topo">
       <h2>Categorias</h2>
-      <button type="button" class="icone-btn fechar" data-fechar>✕</button>
+      <button type="button" class="icone-btn fechar" data-fechar aria-label="Fechar"><span data-ic="x"></span></button>
     </div>
     <ul id="listaCats" class="lista-cats"></ul>
+    <div id="seletorIcone" class="seletor-icone oculto">
+      <div class="campo-rotulo">Escolha um ícone</div>
+      <div id="gradeIcones" class="grade-icones"></div>
+    </div>
     <form id="formCat" class="nova-cat">
-      <input type="text" id="emojiCat" value="🏷️" maxlength="4" aria-label="Emoji" />
+      <button type="button" id="iconeNovaCat" class="icone-cat-btn" data-escolher="novo" data-icone="tag" aria-label="Escolher ícone"></button>
       <input type="text" id="nomeCat" placeholder="Nova categoria" maxlength="25" required />
       <input type="color" id="corCat" value="#8b5cf6" aria-label="Cor" />
-      <button type="submit" class="btn-principal">＋</button>
+      <button type="submit" class="btn-principal" aria-label="Adicionar"><span data-ic="plus"></span></button>
     </form>
   </dialog>
 
@@ -194,7 +198,7 @@
   <dialog id="sheetConta" class="sheet">
     <div class="sheet-topo">
       <h2 id="tituloConta">Minha conta</h2>
-      <button type="button" class="icone-btn fechar" data-fechar>✕</button>
+      <button type="button" class="icone-btn fechar" data-fechar aria-label="Fechar"><span data-ic="x"></span></button>
     </div>
 
     <div id="contaDeslogado">
@@ -221,9 +225,9 @@
         <div><b id="contaEmailTexto"></b><span id="contaStatus" class="dica"></span></div>
       </div>
       <div class="botoes" style="margin-top:14px">
-        <button type="button" id="btnSincronizar" class="btn-sec">🔄 Sincronizar agora</button>
-        <button type="button" id="btnTrocarSenha" class="btn-sec">🔑 Trocar senha</button>
-        <button type="button" id="btnSair" class="btn-sec">🚪 Sair</button>
+        <button type="button" id="btnSincronizar" class="btn-sec"><span data-ic="refresh"></span>Sincronizar agora</button>
+        <button type="button" id="btnTrocarSenha" class="btn-sec"><span data-ic="key"></span>Trocar senha</button>
+        <button type="button" id="btnSair" class="btn-sec"><span data-ic="logout"></span>Sair</button>
       </div>
       <form id="formSenha" class="oculto" style="margin-top:14px">
         <label class="campo">Senha atual<input type="password" id="senhaAtual" autocomplete="current-password" required /></label>
@@ -237,20 +241,75 @@
   <dialog id="sheetIOS" class="sheet">
     <div class="sheet-topo">
       <h2>Instalar no iPhone</h2>
-      <button type="button" class="icone-btn fechar" data-fechar>✕</button>
+      <button type="button" class="icone-btn fechar" data-fechar aria-label="Fechar"><span data-ic="x"></span></button>
     </div>
     <ol class="passos">
       <li><span>1</span><div>Abra este site no <b>Safari</b> (se abriu pelo WhatsApp/Instagram, escolha “Abrir no Safari”).</div></li>
-      <li><span>2</span><div>Toque no botão <b>•••</b> ao lado do endereço, na barra de baixo.</div></li>
-      <li><span>3</span><div>Toque em <b>Compartilhar</b> <span class="ico-share">⬆︎</span></div></li>
+      <li><span>2</span><div>Toque no botão <span class="ico-share" data-ic="more"></span> ao lado do endereço, na barra de baixo.</div></li>
+      <li><span>3</span><div>Toque em <b>Compartilhar</b> <span class="ico-share" data-ic="share"></span></div></li>
       <li><span>4</span><div>Role a lista e toque em <b>Adicionar à Tela de Início</b> → <b>Adicionar</b>.</div></li>
     </ol>
     <p class="dica">Não achou o botão? Em <b>Ajustes → Apps → Safari → Abas</b>, troque “Compacto” por “Inferior”: o botão Compartilhar aparece direto na barra.</p>
     <div class="sheet-acoes"><button type="button" class="btn-principal" data-fechar>Entendi</button></div>
   </dialog>
 
+  <!-- Seletor de mês -->
+  <dialog id="sheetMes" class="sheet">
+    <div class="sheet-topo">
+      <h2>Escolher mês</h2>
+      <button type="button" class="icone-btn fechar" data-fechar aria-label="Fechar"><span data-ic="x"></span></button>
+    </div>
+    <div class="ano-nav">
+      <button type="button" class="icone-btn claro" id="anoPickerMenos" aria-label="Ano anterior"><span data-ic="chevron-left"></span></button>
+      <b id="anoPickerTexto">2026</b>
+      <button type="button" class="icone-btn claro" id="anoPickerMais" aria-label="Próximo ano"><span data-ic="chevron-right"></span></button>
+    </div>
+    <div id="gradeMeses" class="grade-meses"></div>
+    <div class="sheet-acoes">
+      <button type="button" class="btn-sec" id="btnMesHoje">Ir para o mês atual</button>
+      <button type="button" class="btn-principal" id="btnVerAno"><span data-ic="chart"></span>Resumo do ano</button>
+    </div>
+  </dialog>
+
+  <!-- Resumo do ano -->
+  <dialog id="sheetAno" class="sheet largo">
+    <div class="sheet-topo">
+      <div class="ano-nav pequeno">
+        <button type="button" class="icone-btn claro" id="anoMenos" aria-label="Ano anterior"><span data-ic="chevron-left"></span></button>
+        <h2 id="tituloAno">Resumo de 2026</h2>
+        <button type="button" class="icone-btn claro" id="anoMais" aria-label="Próximo ano"><span data-ic="chevron-right"></span></button>
+      </div>
+      <button type="button" class="icone-btn fechar" data-fechar aria-label="Fechar"><span data-ic="x"></span></button>
+    </div>
+    <div class="ano-cards">
+      <div class="stat"><span>Entradas no ano</span><b id="anoEntradas" class="c-in">R$ 0,00</b></div>
+      <div class="stat"><span>Saídas no ano</span><b id="anoSaidas" class="c-out">R$ 0,00</b></div>
+      <div class="stat"><span>Resultado</span><b id="anoResultado">R$ 0,00</b></div>
+      <div class="stat"><span>Gasto médio por mês</span><b id="anoMedia">R$ 0,00</b></div>
+    </div>
+    <h3 class="sub-titulo">Entradas e saídas por mês</h3>
+    <canvas id="graficoAno" height="220"></canvas>
+    <div class="legenda-barras">
+      <span><i class="bg-in"></i>Entradas</span>
+      <span><i class="bg-out"></i>Saídas</span>
+    </div>
+    <h3 class="sub-titulo">Onde você mais gastou</h3>
+    <ul id="rankingAno" class="ranking"></ul>
+    <h3 class="sub-titulo">Mês a mês</h3>
+    <div class="tabela-ano-wrap">
+      <table class="tabela-ano">
+        <thead><tr><th>Mês</th><th>Entradas</th><th>Saídas</th><th>Resultado</th></tr></thead>
+        <tbody id="corpoAno"></tbody>
+      </table>
+    </div>
+    <div class="sheet-acoes">
+      <button type="button" class="btn-sec" id="btnCsvAno"><span data-ic="download"></span>Exportar ano (Excel)</button>
+    </div>
+  </dialog>
+
   <div id="toast" class="toast" role="status"></div>
 
+  <script src="icones.js"></script>
   <script src="app.js"></script>
 </body>
 </html>

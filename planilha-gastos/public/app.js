@@ -5,19 +5,22 @@
   const CHAVE = 'meus-gastos-v1';
   const CHAVE_TEMA = 'meus-gastos-tema';
   const CATEGORIAS_PADRAO = [
-    { nome: 'Salário', cor: '#16a34a', emoji: '💼' },
-    { nome: 'Casa', cor: '#0ea5e9', emoji: '🏠' },
-    { nome: 'Mercado', cor: '#f59e0b', emoji: '🛒' },
-    { nome: 'Escola', cor: '#8b5cf6', emoji: '🎒' },
-    { nome: 'Van', cor: '#eab308', emoji: '🚐' },
-    { nome: 'Lazer', cor: '#ec4899', emoji: '🎉' },
-    { nome: 'Roupa', cor: '#14b8a6', emoji: '👕' },
-    { nome: 'Saúde', cor: '#ef4444', emoji: '💊' },
-    { nome: 'Transporte', cor: '#6366f1', emoji: '🚌' },
-    { nome: 'Contas', cor: '#64748b', emoji: '🧾' },
-    { nome: 'Outros', cor: '#a3a3a3', emoji: '📦' },
+    { nome: 'Salário', cor: '#16a34a', icone: 'briefcase' },
+    { nome: 'Casa', cor: '#0ea5e9', icone: 'home' },
+    { nome: 'Mercado', cor: '#f59e0b', icone: 'cart' },
+    { nome: 'Escola', cor: '#8b5cf6', icone: 'graduation' },
+    { nome: 'Van', cor: '#eab308', icone: 'bus' },
+    { nome: 'Lazer', cor: '#ec4899', icone: 'ticket' },
+    { nome: 'Roupa', cor: '#14b8a6', icone: 'shirt' },
+    { nome: 'Saúde', cor: '#ef4444', icone: 'heart' },
+    { nome: 'Transporte', cor: '#6366f1', icone: 'car' },
+    { nome: 'Contas', cor: '#64748b', icone: 'receipt' },
+    { nome: 'Outros', cor: '#a3a3a3', icone: 'package' },
   ];
-  const EMOJI_PADRAO = Object.fromEntries(CATEGORIAS_PADRAO.map((c) => [c.nome, c.emoji]));
+  const ICONE_PADRAO = Object.fromEntries(CATEGORIAS_PADRAO.map((c) => [c.nome, c.icone]));
+  const ic = (n, c) => Icones.ic(n, c);
+  const MESES = ['Jan', 'Fev', 'Mar', 'Abr', 'Mai', 'Jun', 'Jul', 'Ago', 'Set', 'Out', 'Nov', 'Dez'];
+  const MESES_LONGO = ['Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho', 'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro'];
 
   // ---------- Utilidades ----------
   const $ = (id) => document.getElementById(id);
@@ -67,7 +70,7 @@
       const d = JSON.parse(localStorage.getItem(CHAVE));
       if (d && Array.isArray(d.lancamentos)) {
         d.categorias = d.categorias?.length ? d.categorias : [...CATEGORIAS_PADRAO];
-        d.categorias.forEach((c) => { if (!c.emoji) c.emoji = EMOJI_PADRAO[c.nome] || '🏷️'; });
+        d.categorias.forEach((c) => { if (!c.icone || !Icones.existe(c.icone)) c.icone = ICONE_PADRAO[c.nome] || 'tag'; delete c.emoji; });
         d.saldosIniciais = d.saldosIniciais || {};
         return d;
       }
@@ -89,7 +92,7 @@
   let filtroCat = '';
   let aba = 'cat';
 
-  const cat = (nome) => dados.categorias.find((c) => c.nome === nome) || { nome, cor: '#a3a3a3', emoji: '🏷️' };
+  const cat = (nome) => dados.categorias.find((c) => c.nome === nome) || { nome, cor: '#a3a3a3', icone: 'tag' };
   const doMes = (m = mes) =>
     dados.lancamentos.filter((l) => l.dataHora.startsWith(m)).sort((a, b) => a.dataHora.localeCompare(b.dataHora));
 
@@ -120,7 +123,6 @@
   // ---------- Render ----------
   function renderTudo() {
     $('mesTexto').textContent = rotuloMes(mes);
-    $('mesAtual').value = mes;
     renderResumo();
     renderFiltroCats();
     renderLista();
@@ -157,7 +159,7 @@
     const el = $('filtroCategoria');
     el.innerHTML = usadas.length < 2 ? '' :
       `<button class="chip ${!filtroCat ? 'ativo' : ''}" data-cat="">Todas</button>` +
-      usadas.map((n) => `<button class="chip ${filtroCat === n ? 'ativo' : ''}" data-cat="${escapar(n)}">${cat(n).emoji} ${escapar(n)}</button>`).join('');
+      usadas.map((n) => `<button class="chip ${filtroCat === n ? 'ativo' : ''}" data-cat="${escapar(n)}"><span class="chip-ic" style="color:${cat(n).cor}">${ic(cat(n).icone)}</span>${escapar(n)}</button>`).join('');
     el.classList.toggle('oculto', usadas.length < 2);
   }
 
@@ -186,7 +188,7 @@
         const c = cat(l.categoria);
         html += `
           <button class="item" data-id="${l.id}">
-            <span class="ico" style="background:${tingir(c.cor, .16)}">${c.emoji}</span>
+            <span class="ico" style="background:${tingir(c.cor, .14)};color:${c.cor}">${ic(c.icone)}</span>
             <span class="info">
               <div class="titulo">${escapar(l.descricao || l.categoria)}</div>
               <div class="sub">${escapar(l.categoria)} · ${l.dataHora.slice(11, 16)}</div>
@@ -244,7 +246,7 @@
     const total = itens.reduce((s, [, v]) => s + v, 0);
     canvas.classList.toggle('oculto', !total);
     if (!total) {
-      $('legendaPizza').innerHTML = '<li class="sem-dados" style="display:block">Sem gastos neste mês ainda 🎉</li>';
+      $('legendaPizza').innerHTML = '<li class="sem-dados" style="display:block">Nenhum gasto registrado neste mês</li>';
       return;
     }
     const { ctx, larg, alt } = prepararCanvas(canvas);
@@ -273,7 +275,7 @@
     $('legendaPizza').innerHTML = itens.map(([nome, v]) => {
       const c = cat(nome);
       return `<li>
-        <span class="ico" style="background:${tingir(c.cor, .16)}">${c.emoji}</span>
+        <span class="ico" style="background:${tingir(c.cor, .14)};color:${c.cor}">${ic(c.icone)}</span>
         <span class="nome">${escapar(nome)}</span>
         <span class="val">${fmt(v)}<small>${((v / total) * 100).toFixed(0)}%</small></span>
         <span class="barra"><div style="width:${(v / max) * 100}%;background:${c.cor}"></div></span>
@@ -379,7 +381,7 @@
     const diasCorridos = mes === mesDe(hoje) ? hoje.getDate() : new Date(a, m, 0).getDate();
     const maior = doMes().filter((l) => l.tipo === 'out').sort((x, y) => y.valor - x.valor)[0];
     $('insights').innerHTML = `
-      <div><span>Mais gasto em</span><b>${itens.length ? cat(itens[0][0]).emoji + ' ' + escapar(itens[0][0]) : '—'}</b></div>
+      <div><span>Mais gasto em</span><b>${itens.length ? escapar(itens[0][0]) : '—'}</b></div>
       <div><span>Média por dia</span><b>${fmt(t.saidas / diasCorridos)}</b></div>
       <div><span>Maior gasto</span><b>${maior ? fmt(maior.valor) : '—'}</b></div>`;
   }
@@ -392,7 +394,7 @@
     }
     $('gradeCats').innerHTML = dados.categorias.map((c) => `
       <button type="button" class="cat-op ${c.nome === catForm ? 'ativo' : ''}" data-cat="${escapar(c.nome)}" style="--cor:${c.cor}">
-        <span class="ico" style="background:${tingir(c.cor, .16)}">${c.emoji}</span>
+        <span class="ico" style="background:${tingir(c.cor, .14)};color:${c.cor}">${ic(c.icone)}</span>
         <span>${escapar(c.nome)}</span>
       </button>`).join('');
   }
@@ -405,7 +407,7 @@
     definirTipo(l ? l.tipo : tipo);
     if (l) {
       catForm = l.categoria;
-      if (!dados.categorias.some((c) => c.nome === l.categoria)) dados.categorias.push({ nome: l.categoria, cor: '#a3a3a3', emoji: '🏷️' });
+      if (!dados.categorias.some((c) => c.nome === l.categoria)) dados.categorias.push({ nome: l.categoria, cor: '#a3a3a3', icone: 'tag' });
     } else {
       catForm = tipo === 'in' ? 'Salário' : (catForm === 'Salário' ? null : catForm);
     }
@@ -502,11 +504,168 @@
   function irParaMes(m) { mes = m; filtroCat = ''; renderTudo(); }
   $('mesAnterior').addEventListener('click', () => irParaMes(mesmoMesDelta(mes, -1)));
   $('mesSeguinte').addEventListener('click', () => irParaMes(mesmoMesDelta(mes, 1)));
-  $('mesRotulo').addEventListener('click', () => {
-    const inp = $('mesAtual');
-    try { inp.showPicker(); } catch { inp.focus(); inp.click(); }
+
+  // seletor de mês em grade
+  let anoPicker = +mes.slice(0, 4);
+  function abreviarReais(v) {
+    const a = Math.abs(v);
+    if (a >= 1e6) return 'R$ ' + (v / 1e6).toLocaleString('pt-BR', { maximumFractionDigits: 1 }) + ' mi';
+    if (a >= 1e4) return 'R$ ' + (v / 1e3).toLocaleString('pt-BR', { maximumFractionDigits: 1 }) + ' mil';
+    return fmt(v);
+  }
+  function renderSeletorMes() {
+    $('anoPickerTexto').textContent = anoPicker;
+    const atual = mesDe(new Date());
+    $('gradeMeses').innerHTML = MESES.map((n, i) => {
+      const m = `${anoPicker}-${pad(i + 1)}`;
+      const t = totais(m);
+      const tem = doMes(m).length > 0;
+      return `<button type="button" class="mes-op ${m === mes ? 'ativo' : ''} ${m === atual ? 'hoje' : ''}" data-mes="${m}">
+        <b>${n}</b>
+        <small>${tem ? abreviarReais(t.saidas) : '—'}</small>
+      </button>`;
+    }).join('');
+  }
+  $('mesRotulo').addEventListener('click', () => { anoPicker = +mes.slice(0, 4); renderSeletorMes(); $('sheetMes').showModal(); });
+  $('anoPickerMenos').addEventListener('click', () => { anoPicker--; renderSeletorMes(); });
+  $('anoPickerMais').addEventListener('click', () => { anoPicker++; renderSeletorMes(); });
+  $('gradeMeses').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-mes]');
+    if (!b) return;
+    irParaMes(b.dataset.mes);
+    $('sheetMes').close();
   });
-  $('mesAtual').addEventListener('change', (e) => { if (e.target.value) irParaMes(e.target.value); });
+  $('btnMesHoje').addEventListener('click', () => { irParaMes(mesDe(new Date())); $('sheetMes').close(); });
+  $('btnVerAno').addEventListener('click', () => { $('sheetMes').close(); abrirAno(anoPicker); });
+
+  // resumo do ano
+  let anoResumo = +mes.slice(0, 4);
+  function dadosDoAno(ano) {
+    const meses = MESES.map((_, i) => {
+      const m = `${ano}-${pad(i + 1)}`;
+      return { m, tem: doMes(m).length > 0 || dados.saldosIniciais[m] !== undefined, ...totais(m) };
+    });
+    const porCat = {};
+    dados.lancamentos.filter((l) => l.tipo === 'out' && l.dataHora.startsWith(ano + '-'))
+      .forEach((l) => { porCat[l.categoria] = (porCat[l.categoria] || 0) + l.valor; });
+    return { meses, porCat: Object.entries(porCat).sort((a, b) => b[1] - a[1]) };
+  }
+  function abrirAno(ano) {
+    anoResumo = ano;
+    renderAno();
+    if (!$('sheetAno').open) $('sheetAno').showModal();
+    requestAnimationFrame(desenharAno);
+  }
+  function renderAno() {
+    const { meses, porCat } = dadosDoAno(anoResumo);
+    const ent = meses.reduce((s, x) => s + x.entradas, 0);
+    const sai = meses.reduce((s, x) => s + x.saidas, 0);
+    const comGasto = meses.filter((x) => x.saidas > 0).length;
+    $('tituloAno').textContent = `Resumo de ${anoResumo}`;
+    $('anoEntradas').textContent = fmt(ent);
+    $('anoSaidas').textContent = fmt(sai);
+    $('anoResultado').textContent = (ent - sai >= 0 ? '' : '− ') + fmt(Math.abs(ent - sai));
+    $('anoResultado').className = ent - sai >= 0 ? 'c-in' : 'c-out';
+    $('anoMedia').textContent = fmt(comGasto ? sai / comGasto : 0);
+
+    const max = porCat.length ? porCat[0][1] : 0;
+    $('rankingAno').innerHTML = porCat.length ? porCat.map(([nome, v]) => {
+      const c = cat(nome);
+      return `<li>
+        <span class="ico" style="background:${tingir(c.cor, .14)};color:${c.cor}">${ic(c.icone)}</span>
+        <span class="nome">${escapar(nome)}</span>
+        <span class="val">${fmt(v)}<small>${((v / sai) * 100).toFixed(0)}%</small></span>
+        <span class="barra"><div style="width:${(v / max) * 100}%;background:${c.cor}"></div></span>
+      </li>`;
+    }).join('') : '<li class="sem-dados" style="display:block">Nenhum gasto registrado neste ano</li>';
+
+    $('corpoAno').innerHTML = meses.map((x, i) => {
+      const r = x.entradas - x.saidas;
+      return `<tr data-mes="${x.m}" class="${x.tem ? '' : 'vazio-linha'} ${x.m === mes ? 'atual' : ''}">
+        <td>${MESES_LONGO[i]}</td>
+        <td class="c-in">${x.entradas ? fmt(x.entradas) : '—'}</td>
+        <td class="c-out">${x.saidas ? fmt(x.saidas) : '—'}</td>
+        <td class="${r >= 0 ? 'c-in' : 'c-out'}">${x.entradas || x.saidas ? (r < 0 ? '− ' : '') + fmt(Math.abs(r)) : '—'}</td>
+      </tr>`;
+    }).join('') + `<tr class="total"><td>Total</td><td class="c-in">${fmt(ent)}</td><td class="c-out">${fmt(sai)}</td>
+      <td class="${ent - sai >= 0 ? 'c-in' : 'c-out'}">${(ent - sai < 0 ? '− ' : '') + fmt(Math.abs(ent - sai))}</td></tr>`;
+  }
+  function desenharAno() {
+    if (!$('sheetAno').open) return;
+    const { meses } = dadosDoAno(anoResumo);
+    const { ctx, larg, alt } = prepararCanvas($('graficoAno'));
+    const mE = 48, mD = 6, mT = 10, mB = 22;
+    const w = larg - mE - mD, h = alt - mT - mB;
+    let maxV = Math.max(100, ...meses.map((x) => Math.max(x.entradas, x.saidas)));
+    const passo = Math.max(1, escalaBonita(maxV / 4));
+    maxV = Math.ceil(maxV / passo) * passo;
+    const y = (v) => mT + h - (v / maxV) * h;
+    ctx.font = '11px system-ui';
+    ctx.textAlign = 'right';
+    for (let v = 0; v <= maxV + 1e-9; v += passo) {
+      const yy = Math.round(y(v)) + 0.5;
+      ctx.strokeStyle = v === 0 ? css('--suave') : css('--borda');
+      ctx.setLineDash(v === 0 ? [] : [3, 4]);
+      ctx.beginPath(); ctx.moveTo(mE, yy); ctx.lineTo(larg - mD, yy); ctx.stroke();
+      ctx.fillStyle = css('--suave');
+      ctx.fillText(abreviar(v), mE - 6, yy + 4);
+    }
+    ctx.setLineDash([]);
+    const col = w / 12;
+    const bw = Math.min(14, col * 0.32);
+    const barra = (x, v, cor) => {
+      if (!v) return;
+      const topo = y(v), base = y(0), rr = Math.min(3, bw / 2, base - topo);
+      ctx.fillStyle = cor;
+      ctx.beginPath();
+      ctx.moveTo(x, base); ctx.lineTo(x, topo + rr);
+      ctx.quadraticCurveTo(x, topo, x + rr, topo);
+      ctx.lineTo(x + bw - rr, topo);
+      ctx.quadraticCurveTo(x + bw, topo, x + bw, topo + rr);
+      ctx.lineTo(x + bw, base); ctx.closePath(); ctx.fill();
+    };
+    meses.forEach((x, i) => {
+      const cx = mE + i * col + col / 2;
+      if (x.m === mes) { ctx.fillStyle = css('--painel-2'); ctx.fillRect(mE + i * col + 1, mT, col - 2, h); }
+      barra(cx - bw - 1, x.entradas, css('--entrada'));
+      barra(cx + 1, x.saidas, css('--saida'));
+      ctx.fillStyle = css('--suave');
+      ctx.textAlign = 'center';
+      ctx.fillText(larg < 420 ? MESES[i].charAt(0) : MESES[i], cx, alt - 5);
+    });
+  }
+  $('btnAno').addEventListener('click', () => abrirAno(+mes.slice(0, 4)));
+  $('anoMenos').addEventListener('click', () => abrirAno(anoResumo - 1));
+  $('anoMais').addEventListener('click', () => abrirAno(anoResumo + 1));
+  $('corpoAno').addEventListener('click', (e) => {
+    const tr = e.target.closest('tr[data-mes]');
+    if (!tr) return;
+    irParaMes(tr.dataset.mes);
+    $('sheetAno').close();
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  });
+  $('graficoAno').addEventListener('click', (e) => {
+    const r = e.currentTarget.getBoundingClientRect();
+    const i = Math.floor(((e.clientX - r.left) - 48) / ((r.width - 54) / 12));
+    if (i >= 0 && i < 12) { irParaMes(`${anoResumo}-${pad(i + 1)}`); $('sheetAno').close(); }
+  });
+  $('btnCsvAno').addEventListener('click', () => {
+    const q = (x) => `"${String(x).replace(/"/g, '""')}"`;
+    const num = (v) => v.toFixed(2).replace('.', ',');
+    const { meses, porCat } = dadosDoAno(anoResumo);
+    const linhas = [['Mês', 'Saldo inicial', 'Entradas', 'Saídas', 'Resultado', 'Saldo final'].map(q).join(';'),
+      ...meses.map((x, i) => [q(MESES_LONGO[i]), num(x.inicial), num(x.entradas), num(x.saidas), num(x.entradas - x.saidas), num(x.saldo)].join(';')),
+      '', [q('Categoria'), q('Gasto no ano')].join(';'),
+      ...porCat.map(([n, v]) => [q(n), num(v)].join(';')),
+      '', [q('Data'), q('Hora'), q('Tipo'), q('Categoria'), q('Descrição'), q('Valor')].join(';'),
+      ...dados.lancamentos.filter((l) => l.dataHora.startsWith(anoResumo + '-')).sort((a, b) => a.dataHora.localeCompare(b.dataHora)).map((l) => {
+        const [d, h] = l.dataHora.split('T');
+        return [d.split('-').reverse().join('/'), h, l.tipo === 'in' ? 'Entrada' : 'Saída', l.categoria, l.descricao,
+          num(l.tipo === 'in' ? l.valor : -l.valor)].map(q).join(';');
+      })];
+    baixar(`gastos-${anoResumo}.csv`, '\uFEFF' + linhas.join('\r\n'), 'text/csv;charset=utf-8');
+    toast(`Resumo de ${anoResumo} exportado`);
+  });
   // deslizar para trocar de mês no topo
   let toqueX = null;
   document.querySelector('.topo').addEventListener('touchstart', (e) => { toqueX = e.touches[0].clientX; }, { passive: true });
@@ -533,20 +692,49 @@
   function renderListaCats() {
     $('listaCats').innerHTML = dados.categorias.map((c, i) => `
       <li>
-        <input type="text" value="${escapar(c.emoji)}" data-emoji="${i}" maxlength="4" aria-label="Emoji" />
+        <button type="button" class="icone-cat-btn" data-escolher="${i}" style="color:${c.cor};background:${tingir(c.cor, .14)}" aria-label="Trocar ícone">${ic(c.icone)}</button>
         <span>${escapar(c.nome)}</span>
         <input type="color" value="${c.cor}" data-cor="${i}" aria-label="Cor" />
-        <button class="remover" data-remover="${i}" title="Remover">🗑️</button>
+        <button class="remover" data-remover="${i}" title="Remover" aria-label="Remover">${ic('trash')}</button>
       </li>`).join('');
   }
-  $('btnGerenciarCats').addEventListener('click', () => { renderListaCats(); $('sheetCats').showModal(); });
+  let alvoIcone = null;
+  function renderIconeNovaCat() {
+    const b = $('iconeNovaCat');
+    b.innerHTML = ic(b.dataset.icone);
+    b.style.color = $('corCat').value;
+    b.style.background = tingir($('corCat').value, .14);
+  }
+  function abrirSeletorIcone(alvo) {
+    alvoIcone = alvo;
+    const atual = alvo === 'novo' ? $('iconeNovaCat').dataset.icone : dados.categorias[+alvo].icone;
+    $('gradeIcones').innerHTML = Icones.CATEGORIA.map((n) =>
+      `<button type="button" class="${n === atual ? 'ativo' : ''}" data-icone-op="${n}" aria-label="${n}">${ic(n)}</button>`).join('');
+    $('seletorIcone').classList.remove('oculto');
+    $('seletorIcone').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  }
+  $('sheetCats').addEventListener('click', (e) => {
+    const esc = e.target.closest('[data-escolher]');
+    if (esc) { abrirSeletorIcone(esc.dataset.escolher); return; }
+    const op = e.target.closest('[data-icone-op]');
+    if (op && alvoIcone !== null) {
+      if (alvoIcone === 'novo') { $('iconeNovaCat').dataset.icone = op.dataset.iconeOp; renderIconeNovaCat(); }
+      else { dados.categorias[+alvoIcone].icone = op.dataset.iconeOp; salvar(); renderListaCats(); renderTudo(); }
+      $('seletorIcone').classList.add('oculto');
+      alvoIcone = null;
+    }
+  });
+  $('corCat').addEventListener('input', renderIconeNovaCat);
+  $('btnGerenciarCats').addEventListener('click', () => {
+    renderListaCats(); renderIconeNovaCat(); $('seletorIcone').classList.add('oculto'); $('sheetCats').showModal();
+  });
   $('sheetCats').addEventListener('close', () => { if ($('sheetLanc').open) renderGradeCats(); });
   $('formCat').addEventListener('submit', (e) => {
     e.preventDefault();
     const nome = $('nomeCat').value.trim();
     if (!nome) return;
     if (dados.categorias.some((c) => c.nome.toLowerCase() === nome.toLowerCase())) { toast('Essa categoria já existe'); return; }
-    dados.categorias.push({ nome, cor: $('corCat').value, emoji: $('emojiCat').value.trim() || '🏷️' });
+    dados.categorias.push({ nome, cor: $('corCat').value, icone: $('iconeNovaCat').dataset.icone || 'tag' });
     catForm = nome;
     salvar();
     $('nomeCat').value = '';
@@ -555,9 +743,11 @@
   });
   $('listaCats').addEventListener('input', (e) => {
     const t = e.target;
-    if (t.dataset.cor !== undefined) dados.categorias[+t.dataset.cor].cor = t.value;
-    else if (t.dataset.emoji !== undefined) dados.categorias[+t.dataset.emoji].emoji = t.value.trim() || '🏷️';
-    else return;
+    if (t.dataset.cor === undefined) return;
+    const c = dados.categorias[+t.dataset.cor];
+    c.cor = t.value;
+    const b = t.closest('li').querySelector('.icone-cat-btn');
+    b.style.color = c.cor; b.style.background = tingir(c.cor, .14);
     salvar(); renderTudo();
   });
   $('listaCats').addEventListener('click', (e) => {
@@ -567,11 +757,11 @@
     const usados = dados.lancamentos.filter((l) => l.categoria === c.nome).length;
     if (usados && !confirm(`"${c.nome}" tem ${usados} lançamento(s). Eles irão para "Outros". Continuar?`)) return;
     if (usados) {
-      if (!dados.categorias.some((x) => x.nome === 'Outros')) dados.categorias.push({ nome: 'Outros', cor: '#a3a3a3', emoji: '📦' });
+      if (!dados.categorias.some((x) => x.nome === 'Outros')) dados.categorias.push({ nome: 'Outros', cor: '#a3a3a3', icone: 'package' });
       dados.lancamentos.forEach((l) => { if (l.categoria === c.nome) l.categoria = 'Outros'; });
     }
     dados.categorias = dados.categorias.filter((x) => x !== c);
-    if (!dados.categorias.length) dados.categorias.push({ nome: 'Outros', cor: '#a3a3a3', emoji: '📦' });
+    if (!dados.categorias.length) dados.categorias.push({ nome: 'Outros', cor: '#a3a3a3', icone: 'package' });
     salvar(); renderListaCats(); renderTudo();
   });
 
@@ -784,7 +974,7 @@
       $('contaErro').classList.remove('oculto');
     } finally { btn.disabled = false; btn.textContent = texto; }
   });
-  $('btnSincronizar').addEventListener('click', async () => { await baixarDoServidor(); if (estadoSync === 'ok') toast('Tudo sincronizado ✓'); });
+  $('btnSincronizar').addEventListener('click', async () => { await baixarDoServidor(); if (estadoSync === 'ok') toast('Tudo sincronizado'); });
   $('btnSair').addEventListener('click', () => {
     if (!encerrarSessao(true)) return;
     if (confirm('Apagar também os dados deste aparelho? (Eles continuam guardados na sua conta)')) {
@@ -811,11 +1001,14 @@
     const t = document.documentElement.dataset.theme;
     return t ? t === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches;
   }
+  function atualizarIconeTema() { $('iconeTema').innerHTML = ic(temaEscuroAtivo() ? 'sun' : 'moon'); }
   $('btnTema').addEventListener('click', () => {
     const novo = temaEscuroAtivo() ? 'light' : 'dark';
     document.documentElement.dataset.theme = novo;
     try { localStorage.setItem(CHAVE_TEMA, novo); } catch (e) {}
+    atualizarIconeTema();
     renderGraficos();
+    if ($('sheetAno').open) desenharAno();
   });
   matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change', renderGraficos);
 
@@ -842,8 +1035,10 @@
   }
 
   let tempoResize;
-  window.addEventListener('resize', () => { clearTimeout(tempoResize); tempoResize = setTimeout(renderGraficos, 150); });
+  window.addEventListener('resize', () => { clearTimeout(tempoResize); tempoResize = setTimeout(() => { renderGraficos(); desenharAno(); }, 150); });
 
+  Icones.preencher();
+  atualizarIconeTema();
   renderTudo();
   renderConta();
   if (sessao) baixarDoServidor();
