@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>Meus Gastos</title>
+  <meta name="theme-color" content="#0d5c55" />
+  <link rel="manifest" href="manifest.json" />
+  <link rel="icon" href="icons/icon-192.png" />
+  <link rel="apple-touch-icon" href="icons/icon-192.png" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <script>
+    // aplica o tema antes de desenhar a página (evita "piscar")
+    try { const t = localStorage.getItem('meus-gastos-tema'); if (t) document.documentElement.dataset.theme = t; } catch (e) {}
+  </script>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <header class="topo">
+    <div class="topo-linha">
+      <div class="marca"><img src="icons/icon-192.png" alt="" /> Meus Gastos</div>
+      <div class="topo-acoes">
+        <button id="btnInstalar" class="icone-btn oculto" title="Instalar como app">📲</button>
+        <button id="btnTema" class="icone-btn" title="Alternar tema">🌓</button>
+        <button id="btnConta" class="icone-btn conta-btn" title="Minha conta">👤<i id="pontoSync"></i></button>
+      </div>
+    </div>
+    <div class="mes-nav">
+      <button id="mesAnterior" class="icone-btn" aria-label="Mês anterior">‹</button>
+      <button id="mesRotulo" class="mes-rotulo"><span id="mesTexto">—</span> <small>▾</small></button>
+      <input type="month" id="mesAtual" class="mes-input" tabindex="-1" aria-hidden="true" />
+      <button id="mesSeguinte" class="icone-btn" aria-label="Próximo mês">›</button>
+    </div>
+  </header>
+
+  <main>
+    <div class="coluna">
+      <!-- Saldo -->
+      <section class="hero">
+        <span class="hero-rotulo">Saldo atual</span>
+        <strong id="saldoAtual" class="hero-valor">R$ 0,00</strong>
+        <div class="progresso" title="Quanto do dinheiro disponível já foi gasto">
+          <div class="progresso-barra"><div id="barraGasto"></div></div>
+          <span id="textoGasto">Nenhum gasto ainda</span>
+        </div>
+        <div class="hero-stats">
+          <button id="btnSaldoInicial" class="stat stat-editavel">
+            <span>Início do mês ✏️</span>
+            <b id="saldoInicial">R$ 0,00</b>
+          </button>
+          <div class="stat"><span>Entradas</span><b id="totalEntradas" class="c-in">R$ 0,00</b></div>
+          <div class="stat"><span>Saídas</span><b id="totalSaidas" class="c-out">R$ 0,00</b></div>
+        </div>
+      </section>
+
+      <div class="acoes-rapidas">
+        <button class="btn-rapido in" data-novo="in"><span>＋</span> Receber</button>
+        <button class="btn-rapido out" data-novo="out"><span>－</span> Gastar</button>
+      </div>
+
+      <!-- Gráficos -->
+      <section class="painel">
+        <div class="painel-topo">
+          <h2>Resumo do mês</h2>
+          <div class="segmento" role="tablist">
+            <button class="ativo" data-aba="cat">Categorias</button>
+            <button data-aba="dia">Por dia</button>
+          </div>
+        </div>
+        <div id="abaCat" class="aba">
+          <div class="cat-grafico">
+            <canvas id="graficoPizza" height="200"></canvas>
+            <ul id="legendaPizza" class="ranking"></ul>
+          </div>
+        </div>
+        <div id="abaDia" class="aba oculto">
+          <canvas id="graficoBarras" height="230"></canvas>
+          <div class="legenda-barras">
+            <span><i class="bg-in"></i>Entradas</span>
+            <span><i class="bg-out"></i>Saídas</span>
+            <span><i class="bg-saldo linha"></i>Saldo</span>
+          </div>
+        </div>
+        <div class="insights" id="insights"></div>
+      </section>
+    </div>
+
+    <div class="coluna">
+      <!-- Lançamentos -->
+      <section class="painel">
+        <div class="painel-topo">
+          <h2>Lançamentos</h2>
+          <span id="contagem" class="contagem"></span>
+        </div>
+        <div class="busca">
+          <span>🔎</span>
+          <input type="search" id="busca" placeholder="Buscar descrição ou categoria" />
+        </div>
+        <div class="chips" id="filtroTipo">
+          <button class="chip ativo" data-tipo="">Todos</button>
+          <button class="chip" data-tipo="in">Entradas</button>
+          <button class="chip" data-tipo="out">Saídas</button>
+        </div>
+        <div class="chips rolagem" id="filtroCategoria"></div>
+        <div id="lista" class="lista"></div>
+        <div id="vazio" class="vazio">
+          <div class="vazio-icone">🧾</div>
+          <p>Nenhum lançamento por aqui.</p>
+          <button class="btn-link" data-novo="out">Adicionar o primeiro</button>
+        </div>
+        <div class="total-filtrado" id="rodapeFiltro"></div>
+      </section>
+
+      <!-- Dados -->
+      <details class="painel dados">
+        <summary>Backup e exportação</summary>
+        <p class="dica">Os dados ficam salvos neste aparelho. Faça backup para não perder ou para levar a outro aparelho.</p>
+        <div class="botoes">
+          <button id="btnCsv" class="btn-sec">⬇️ Exportar mês (Excel)</button>
+          <button id="btnBackup" class="btn-sec">💾 Fazer backup</button>
+          <label class="btn-sec">📂 Restaurar backup<input type="file" id="inputRestaurar" accept=".json" hidden /></label>
+        </div>
+      </details>
+    </div>
+  </main>
+
+  <button id="fab" class="fab" data-novo="out" aria-label="Novo lançamento">＋</button>
+
+  <!-- Lançamento -->
+  <dialog id="sheetLanc" class="sheet">
+    <form id="formLanc" method="dialog" autocomplete="off">
+      <div class="sheet-topo">
+        <h2 id="tituloForm">Novo lançamento</h2>
+        <button type="button" class="icone-btn fechar" data-fechar>✕</button>
+      </div>
+      <div class="segmento grande tipo">
+        <button type="button" data-tipo-form="out" class="ativo">Saída</button>
+        <button type="button" data-tipo-form="in">Entrada</button>
+      </div>
+      <label class="valor-grande">
+        <span>R$</span>
+        <input type="text" inputmode="decimal" id="valor" placeholder="0,00" required />
+      </label>
+      <div class="campo-rotulo">Categoria <button type="button" class="btn-link" id="btnGerenciarCats">Editar categorias</button></div>
+      <div class="grade-cats" id="gradeCats"></div>
+      <div class="linha-2">
+        <label class="campo">Data e hora
+          <input type="datetime-local" id="dataHora" required />
+        </label>
+        <label class="campo">Descrição
+          <input type="text" id="descricao" placeholder="Opcional" maxlength="80" />
+        </label>
+      </div>
+      <div class="sheet-acoes">
+        <button type="button" id="btnExcluir" class="btn-perigo oculto">Excluir</button>
+        <button type="submit" id="btnSalvar" class="btn-principal">Adicionar</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Saldo inicial -->
+  <dialog id="sheetInicial" class="sheet">
+    <form id="formInicial" method="dialog">
+      <div class="sheet-topo">
+        <h2>Quanto você tinha no início do mês?</h2>
+        <button type="button" class="icone-btn fechar" data-fechar>✕</button>
+      </div>
+      <label class="valor-grande">
+        <span>R$</span>
+        <input type="text" inputmode="decimal" id="valorInicial" placeholder="0,00" />
+      </label>
+      <button type="button" class="btn-link" id="btnUsarAnterior">Usar o saldo final do mês anterior</button>
+      <div class="sheet-acoes"><button type="submit" class="btn-principal">Salvar</button></div>
+    </form>
+  </dialog>
+
+  <!-- Categorias -->
+  <dialog id="sheetCats" class="sheet">
+    <div class="sheet-topo">
+      <h2>Categorias</h2>
+      <button type="button" class="icone-btn fechar" data-fechar>✕</button>
+    </div>
+    <ul id="listaCats" class="lista-cats"></ul>
+    <form id="formCat" class="nova-cat">
+      <input type="text" id="emojiCat" value="🏷️" maxlength="4" aria-label="Emoji" />
+      <input type="text" id="nomeCat" placeholder="Nova categoria" maxlength="25" required />
+      <input type="color" id="corCat" value="#8b5cf6" aria-label="Cor" />
+      <button type="submit" class="btn-principal">＋</button>
+    </form>
+  </dialog>
+
+  <!-- Conta -->
+  <dialog id="sheetConta" class="sheet">
+    <div class="sheet-topo">
+      <h2 id="tituloConta">Minha conta</h2>
+      <button type="button" class="icone-btn fechar" data-fechar>✕</button>
+    </div>
+
+    <div id="contaDeslogado">
+      <p class="dica">Crie uma conta para guardar seus dados na nuvem. Se trocar ou perder o celular, é só entrar de novo que tudo volta.</p>
+      <div class="segmento grande" style="margin-bottom:14px">
+        <button type="button" data-modo="login" class="ativo">Entrar</button>
+        <button type="button" data-modo="cadastro">Criar conta</button>
+      </div>
+      <form id="formConta" autocomplete="on">
+        <label class="campo">E-mail
+          <input type="email" id="contaEmail" autocomplete="email" required />
+        </label>
+        <label class="campo">Senha
+          <input type="password" id="contaSenha" autocomplete="current-password" minlength="6" required />
+        </label>
+        <p id="contaErro" class="erro oculto"></p>
+        <div class="sheet-acoes"><button type="submit" id="btnContaEnviar" class="btn-principal">Entrar</button></div>
+      </form>
+    </div>
+
+    <div id="contaLogado" class="oculto">
+      <div class="conta-card">
+        <div class="avatar" id="contaAvatar">?</div>
+        <div><b id="contaEmailTexto"></b><span id="contaStatus" class="dica"></span></div>
+      </div>
+      <div class="botoes" style="margin-top:14px">
+        <button type="button" id="btnSincronizar" class="btn-sec">🔄 Sincronizar agora</button>
+        <button type="button" id="btnTrocarSenha" class="btn-sec">🔑 Trocar senha</button>
+        <button type="button" id="btnSair" class="btn-sec">🚪 Sair</button>
+      </div>
+      <form id="formSenha" class="oculto" style="margin-top:14px">
+        <label class="campo">Senha atual<input type="password" id="senhaAtual" autocomplete="current-password" required /></label>
+        <label class="campo">Nova senha<input type="password" id="senhaNova" autocomplete="new-password" minlength="6" required /></label>
+        <div class="sheet-acoes"><button type="submit" class="btn-principal">Salvar nova senha</button></div>
+      </form>
+    </div>
+  </dialog>
+
+  <div id="toast" class="toast" role="status"></div>
+
+  <script src="app.js"></script>
+</body>
+</html>

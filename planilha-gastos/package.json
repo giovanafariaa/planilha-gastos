@@ -1,0 +1,19 @@
+{
+  "name": "meus-gastos",
+  "version": "2.0.0",
+  "description": "Planilha de gastos mensal (PWA) com categorias, gráficos e contas sincronizadas no MongoDB",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "engines": { "node": ">=18" },
+  "dependencies": {
+    "bcryptjs": "^3.0.2",
+    "dotenv": "^17.2.0",
+    "express": "^5.1.0",
+    "express-rate-limit": "^8.0.1",
+    "jsonwebtoken": "^9.0.2",
+    "mongodb": "^6.18.0"
+  },
+  "license": "MIT"
+}
